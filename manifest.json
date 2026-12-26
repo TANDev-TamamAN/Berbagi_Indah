@@ -1,0 +1,19 @@
+{
+  "name": "WiFiDrop — Kirim & Terima Instan",
+  "short_name": "WiFiDrop",
+  "description": "Berbagi file dan teks langsung antar-perangkat via Wi-Fi lokal tanpa batas ukuran.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%232563eb'/><g fill='none' stroke='%23ffffff' stroke-width='36' stroke-linecap='round' stroke-linejoin='round'><path d='M120 265a195 195 0 0 1 272 0'/><path d='M65 205a275 275 0 0 1 382 0'/><path d='M180 325a110 110 0 0 1 152 0'/><circle cx='256' cy='390' r='16' fill='%23ffffff'/></g></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

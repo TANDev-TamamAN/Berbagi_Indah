@@ -1,148 +1,930 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <title>WiFiDrop — Kirim & Terima Instan</title>
 
-    <title>Neon Worm.io</title>
+  <!-- Library P2P WebRTC, QR Generator, QR Scanner & Client-Side Auto-ZIP -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
-    <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --border: #e2e8f0;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      --radius: 20px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #090d16;
+        --surface: #111827;
+        --surface-alt: #1e293b;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --success: #10b981;
+        --danger: #f87171;
+        --border: #1e293b;
+        --shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: background 0.3s ease;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      transition: max-width 0.3s ease;
+    }
+
+    @media (min-width: 768px) {
+      .app-container {
+        max-width: 760px;
+        padding: 32px;
+      }
+      .action-grid {
+        grid-template-columns: 1fr 1fr !important;
+      }
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    .status-badge {
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+    .dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .big-btn {
+      background: var(--surface-alt);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 20px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text);
+      transition: all 0.2s ease;
+    }
+
+    .big-btn:hover, .big-btn:active {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      background: rgba(59, 130, 246, 0.06);
+    }
+
+    .big-btn svg {
+      width: 44px;
+      height: 44px;
+      color: var(--primary);
+    }
+
+    .big-btn span {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .big-btn small {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .view { display: none; flex-direction: column; gap: 18px; }
+    .view.active { display: flex; }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+    }
+
+    .connect-box {
+      background: var(--surface-alt);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    #qrcode {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      display: inline-block;
+    }
+
+    .pin-display {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: 8px;
+      color: var(--primary);
+      background: var(--surface);
+      padding: 8px 20px;
+      border-radius: 12px;
+      border: 1px dashed var(--primary);
+    }
+
+    .pin-input-group {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .pin-input {
+      width: 100%;
+      max-width: 220px;
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 6px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+
+    .pin-input:focus { border-color: var(--primary); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 0.2s;
+    }
+    .btn-outline:hover { border-color: var(--primary); }
+
+    .btn-danger {
+      background: none;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #qrReaderContainer {
+      width: 100%;
+      max-width: 300px;
+      border-radius: 14px;
+      overflow: hidden;
+      display: none;
+      border: 2px solid var(--primary);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--primary);
+      background: rgba(59, 130, 246, 0.05);
+      border-radius: 16px;
+      padding: 32px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .dropzone.dragover {
+      background: rgba(59, 130, 246, 0.15);
+      transform: scale(1.01);
+    }
+
+    .text-share {
+      display: flex;
+      gap: 8px;
+    }
+    .text-share input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      outline: none;
+    }
+
+    .transfer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .transfer-item {
+      background: var(--surface-alt);
+      padding: 12px 14px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .transfer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      gap: 8px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    .text-msg-box {
+      background: var(--surface);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      word-break: break-all;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .copy-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .connected-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(16, 185, 129, 0.1);
+      padding: 10px 14px;
+      border-radius: 12px;
+      color: var(--success);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+  </style>
 </head>
-
 <body>
 
-    <!-- Loading -->
-    <div id="loadingScreen">
-        <h1>NEON WORM</h1>
-        <p>Loading...</p>
-    </div>
+  <div class="app-container">
+    <header>
+      <div class="brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <line x1="12" y1="20" x2="12.01" y2="20"></line>
+        </svg>
+        <span>WiFiDrop</span>
+      </div>
+      <div class="status-badge">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">Menyiapkan...</span>
+      </div>
+    </header>
 
-    <!-- Menu -->
-    <div id="menu">
-
-        <div class="panel">
-
-            <h1>🐛 NEON WORM</h1>
-            <p class="credits">by TANDev</p> <!-- Tambahkan ini -->
-
-            <input
-                type="text"
-                id="playerName"
-                maxlength="15"
-                placeholder="Masukkan Nama">
-
-            <button id="playBtn">
-                ▶ PLAY
-            </button>
-
-            <button id="skinBtn">
-                🎨 SKINS
-            </button>
-
-            <button id="settingBtn">
-                ⚙ SETTINGS
-            </button>
-
-        </div>
-
-    </div>
-
-<!-- Pop-up SKINS -->
-    <div id="skinModal" class="modal">
-        <div class="modal-content">
-            <h2>🎨 PILIH SKIN NEON</h2>
-            <div class="skin-options">
-                <button class="skin-opt" data-color="#00ffff" style="background:#00ffff; color:#000;">Cyan</button>
-                <button class="skin-opt" data-color="#ff00ff" style="background:#ff00ff;">Magenta</button>
-                <button class="skin-opt" data-color="#00ff00" style="background:#00ff00; color:#000;">Lime</button>
-                <button class="skin-opt" data-color="#ffff00" style="background:#ffff00; color:#000;">Yellow</button>
-                <button class="skin-opt" data-color="#ff3300" style="background:#ff3300;">Red</button>
-                
-                <!-- === TOMBOL SKIN BARU TAMBAHAN === -->
-                <button class="skin-opt" data-color="#ff6600" style="background:#ff6600;">Orange</button>
-                <button class="skin-opt" data-color="#9900ff" style="background:#9900ff;">Purple</button>
-                <button class="skin-opt" data-color="#0055ff" style="background:#0055ff;">Blue</button>
-            </div>
-            <button id="closeSkinBtn" class="close-btn">Kembali</button>
-        </div>
-    </div>
-
-    <!-- Pop-up SETTINGS -->
-    <div id="settingModal" class="modal">
-        <div class="modal-content">
-            <h2>⚙️ PENGATURAN</h2>
-            <div class="setting-item">
-                <label>🔊 Efek Suara (SFX):</label>
-                <input type="range" min="0" max="100" value="80">
-            </div>
-            <div class="setting-item">
-                <label>👾 Grafik Neon:</label>
-                <select id="graphicQuality">
-                    <option value="high">Tinggi (Glow ON)</option>
-                    <option value="low">Rendah (Glow OFF - Lancar)</option>
-                </select>
-            </div>
-            <button id="closeSettingBtn" class="close-btn">Simpan</button>
-        </div>
-    </div>
-
-    <!-- HUD -->
-    <div id="hud">
-
-        <div class="left">
-
-            <div>⭐ Score :
-                <span id="score">0</span>
-            </div>
-
-            <div>🏆 Level :
-                <span id="level">1</span>
-            </div>
-
-            <div>⚡ Boost :
-                <span id="boost">100%</span>
-            </div>
-
-        </div>
-
-        <div class="right">
-
-            <div id="leaderboard">
-
-                <h3>Leaderboard</h3>
-
-                <ol id="leaders">
-
-                </ol>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- Canvas -->
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- Game Over -->
-    <div id="gameOver">
-
-        <h1>GAME OVER</h1>
-
-        <h2 id="finalScore">
-            Score : 0
-        </h2>
-
-        <button id="restartBtn">
-            Main Lagi
+    <!-- VIEW 1: PILIH SEND ATAU RECEIVE -->
+    <div id="homeView" class="view active">
+      <div class="action-grid">
+        <button class="big-btn" onclick="startSendMode()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+          <span>Kirim (Send)</span>
+          <small>Buat kode & kirim file/teks</small>
         </button>
 
+        <button class="big-btn" onclick="startReceiveMode()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Terima (Receive)</span>
+          <small>Scan QR atau masukkan PIN</small>
+        </button>
+      </div>
     </div>
 
-    <!-- Script -->
-    <script src="script.js"></script>
+    <!-- VIEW 2: MENUNGGU PENERIMA (MODE SEND) -->
+    <div id="sendWaitView" class="view">
+      <button class="back-btn" onclick="resetApp()">← Kembali</button>
+      <div class="connect-box">
+        <p style="font-size: 0.95rem; color: var(--text-muted);">Scan QR ini di perangkat penerima atau masukkan PIN:</p>
+        <div id="qrcode"></div>
+        <div class="pin-display" id="myPinDisplay">----</div>
+        <small style="color: var(--text-muted);">Pastikan kedua perangkat terhubung di Wi-Fi yang sama</small>
+      </div>
+    </div>
 
+    <!-- VIEW 3: INPUT PIN ATAU KAMERA QR (MODE RECEIVE) -->
+    <div id="receiveInputView" class="view">
+      <button class="back-btn" onclick="resetApp()">← Kembali</button>
+      <div class="connect-box">
+        <button class="btn-outline" id="toggleScanBtn" onclick="toggleQrScanner()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <span>Scan QR Pakai Kamera</span>
+        </button>
+
+        <div id="qrReaderContainer"></div>
+
+        <p style="font-size: 0.9rem; color: var(--text-muted);">Atau masukkan 4 Digit PIN Pengirim:</p>
+        <div class="pin-input-group">
+          <input type="tel" maxlength="4" id="targetPinInput" class="pin-input" placeholder="0000" onkeyup="if(this.value.length===4) connectToSender(); if(event.key==='Enter') connectToSender()" />
+        </div>
+        <button class="btn-primary" onclick="connectToSender()">Hubungkan Sekarang</button>
+      </div>
+    </div>
+
+    <!-- VIEW 4: TERHUBUNG (TRANSFER FILE & TEKS DUA ARAH) -->
+    <div id="connectedView" class="view">
+      <div class="connected-header">
+        <span>● Terhubung Langsung (P2P Wi-Fi)</span>
+        <button class="btn-danger" onclick="resetApp()">Putuskan</button>
+      </div>
+
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--primary);">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <strong>Ketuk untuk pilih file atau tarik ke sini</strong>
+        <small style="color: var(--text-muted);">Mendukung semua format • Auto-ZIP cerdas untuk banyak file</small>
+        <input type="file" id="fileInput" multiple style="display: none;" onchange="handleFiles(this.files)" />
+      </div>
+
+      <div class="text-share">
+        <input type="text" id="textInput" placeholder="Ketik atau tempel teks/tautan untuk dikirim..." onkeyup="if(event.key==='Enter') sendText()" />
+        <button class="btn-primary" onclick="sendText()">Kirim</button>
+      </div>
+
+      <div class="transfer-list" id="transferList"></div>
+    </div>
+  </div>
+
+  <script>
+    const PREFIX = 'wifidrop-id-2026-';
+    const CHUNK_SIZE = 64 * 1024; // 64KB per chunk
+    const MAX_AUTOZIP_BYTES = 500 * 1024 * 1024; // Batas aman RAM 500MB untuk Auto-ZIP
+
+    let peer = null;
+    let conn = null;
+    let myPin = '';
+    let html5QrCode = null;
+    let isScanning = false;
+    let wakeLock = null;
+
+    // Variabel Penerimaan & Batch Auto-ZIP
+    let incomingFile = null;
+    let receivedBuffers = [];
+    let receivedSize = 0;
+    let fileStartTime = 0;
+
+    let incomingBatch = null; // { totalFiles, totalSize, zipInstance, count, batchUiId }
+
+    // Daftarkan Service Worker PWA jika didukung
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // Wake Lock: Mencegah layar HP mati otomatis selama halaman aktif/transfer
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch (e) {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    // Cek parameter URL jika dibuka lewat hasil Scan QR Code eksternal
+    window.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const joinPin = urlParams.get('pin');
+      if (joinPin && joinPin.length === 4) {
+        startReceiveMode();
+        document.getElementById('targetPinInput').value = joinPin;
+        setTimeout(() => connectToSender(), 800);
+      } else {
+        setStatus('Siap', true);
+      }
+    });
+
+    function setStatus(text, isOnline = false) {
+      document.getElementById('statusText').textContent = text;
+      const dot = document.getElementById('statusDot');
+      if (isOnline) dot.classList.add('online');
+      else dot.classList.remove('online');
+    }
+
+    function switchView(viewId) {
+      stopQrScanner();
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+    }
+
+    // MODE KIRIM (SENDER)
+    function startSendMode() {
+      switchView('sendWaitView');
+      requestWakeLock();
+      setStatus('Membuat kode...', false);
+      myPin = Math.floor(1000 + Math.random() * 9000).toString();
+      document.getElementById('myPinDisplay').textContent = myPin;
+
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = '';
+      const shareUrl = `${window.location.origin}${window.location.pathname}?pin=${myPin}`;
+      new QRCode(qrContainer, {
+        text: shareUrl,
+        width: 160,
+        height: 160,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff"
+      });
+
+      peer = new Peer(PREFIX + myPin);
+      peer.on('open', () => setStatus('Menunggu penerima', true));
+      peer.on('connection', (connection) => {
+        conn = connection;
+        setupConnection();
+      });
+      peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') startSendMode();
+        else alert('Gagal terhubung ke jaringan: ' + err.type);
+      });
+    }
+
+    // MODE TERIMA (RECEIVER)
+    function startReceiveMode() {
+      switchView('receiveInputView');
+      requestWakeLock();
+      document.getElementById('targetPinInput').focus();
+      if (!peer) {
+        peer = new Peer();
+        peer.on('open', () => setStatus('Siap memindai', true));
+      }
+    }
+
+    // KAMERA PEMINDAI QR CODE BAWAAN
+    async function toggleQrScanner() {
+      const container = document.getElementById('qrReaderContainer');
+      const btn = document.getElementById('toggleScanBtn');
+
+      if (isScanning) {
+        await stopQrScanner();
+        return;
+      }
+
+      container.style.display = 'block';
+      btn.querySelector('span').textContent = 'Tutup Kamera';
+      html5QrCode = new Html5Qrcode("qrReaderContainer");
+      isScanning = true;
+
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            // Ekstrak PIN 4 digit dari URL QR atau teks langsung
+            let pinFound = null;
+            try {
+              const url = new URL(decodedText);
+              pinFound = url.searchParams.get('pin');
+            } catch (e) {
+              if (/^\d{4}$/.test(decodedText.trim())) pinFound = decodedText.trim();
+            }
+
+            if (pinFound && pinFound.length === 4) {
+              stopQrScanner();
+              document.getElementById('targetPinInput').value = pinFound;
+              connectToSender();
+            }
+          },
+          () => {}
+        );
+      } catch (err) {
+        isScanning = false;
+        container.style.display = 'none';
+        btn.querySelector('span').textContent = 'Scan QR Pakai Kamera';
+        alert('Tidak dapat mengakses kamera. Pastikan izin kamera aktif atau masukkan PIN secara manual.');
+      }
+    }
+
+    async function stopQrScanner() {
+      const container = document.getElementById('qrReaderContainer');
+      const btn = document.getElementById('toggleScanBtn');
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+          html5QrCode.clear();
+        } catch (e) {}
+      }
+      isScanning = false;
+      if (container) container.style.display = 'none';
+      if (btn) btn.querySelector('span').textContent = 'Scan QR Pakai Kamera';
+    }
+
+    function connectToSender() {
+      const targetPin = document.getElementById('targetPinInput').value.trim();
+      if (targetPin.length !== 4) return alert('Masukkan 4 digit PIN!');
+      stopQrScanner();
+      setStatus('Menghubungkan...', false);
+
+      if (!peer || peer.disconnected) {
+        peer = new Peer();
+        peer.on('open', () => initiateConn(targetPin));
+      } else {
+        initiateConn(targetPin);
+      }
+    }
+
+    function initiateConn(targetPin) {
+      conn = peer.connect(PREFIX + targetPin, { reliable: true });
+      setupConnection();
+    }
+
+    // PENGATURAN KONEKSI DUA ARAH
+    function setupConnection() {
+      conn.on('open', () => {
+        setStatus('Terhubung P2P', true);
+        switchView('connectedView');
+        requestWakeLock();
+        if (navigator.vibrate) navigator.vibrate(60);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      });
+
+      conn.on('data', async (data) => {
+        // 1. Pesan Teks
+        if (data.type === 'text') {
+          addTextMessage(data.content, 'Diterima');
+          if (navigator.vibrate) navigator.vibrate(40);
+        }
+        // 2. Penanda Awal Batch Auto-ZIP (Banyak file ringan sekaligus)
+        else if (data.type === 'batch-start') {
+          const batchId = 'zip-' + Date.now();
+          incomingBatch = {
+            totalFiles: data.totalFiles,
+            totalSize: data.totalSize,
+            zip: new JSZip(),
+            count: 0,
+            batchId: batchId
+          };
+          createTransferUI(batchId, `Paket ${data.totalFiles} File (Auto-ZIP)`, data.totalSize, 'Menerima');
+        }
+        // 3. Metadata File Satuan
+        else if (data.type === 'file-meta') {
+          incomingFile = data;
+          receivedBuffers = [];
+          receivedSize = 0;
+          fileStartTime = performance.now();
+          if (!incomingBatch) {
+            createTransferUI(data.id, data.name, data.size, 'Menerima');
+          }
+        }
+        // 4. Potongan Biner File
+        else if (data instanceof ArrayBuffer || data instanceof Uint8Array) {
+          if (!incomingFile) return;
+          receivedBuffers.push(data);
+          receivedSize += data.byteLength;
+
+          const elapsedSec = Math.max(0.05, (performance.now() - fileStartTime) / 1000);
+          const speedBps = receivedSize / elapsedSec;
+          const speedText = formatBytes(speedBps) + '/s';
+
+          if (incomingBatch) {
+            // Hitung progres keseluruhan dalam batch Auto-ZIP
+            const approxBatchDone = (incomingBatch.count / incomingBatch.totalFiles) * 100 +
+              ((receivedSize / Math.max(1, incomingFile.size)) * (100 / incomingBatch.totalFiles));
+            updateTransferUI(incomingBatch.batchId, Math.min(99, Math.round(approxBatchDone)), speedText);
+          } else {
+            const percent = Math.min(100, Math.round((receivedSize / incomingFile.size) * 100));
+            updateTransferUI(incomingFile.id, percent, speedText);
+          }
+
+          // Jika file saat ini selesai diterima utuh
+          if (receivedSize >= incomingFile.size) {
+            const blob = new Blob(receivedBuffers, { type: incomingFile.mime });
+            const finishedName = incomingFile.name;
+            incomingFile = null;
+            receivedBuffers = [];
+
+            if (incomingBatch) {
+              incomingBatch.zip.file(finishedName, blob);
+              incomingBatch.count += 1;
+
+              if (incomingBatch.count >= incomingBatch.totalFiles) {
+                const bId = incomingBatch.batchId;
+                updateTransferUI(bId, 100, 'Membungkus ZIP...');
+                const zipBlob = await incomingBatch.zip.generateAsync({ type: 'blob' });
+                downloadBlob(zipBlob, `WiFiDrop-${incomingBatch.totalFiles}-Files.zip`);
+                updateTransferUI(bId, 100, 'Selesai');
+                incomingBatch = null;
+                if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
+              }
+            } else {
+              downloadBlob(blob, finishedName);
+              if (navigator.vibrate) navigator.vibrate(50);
+            }
+          }
+        }
+      });
+
+      conn.on('close', () => {
+        alert('Koneksi dengan perangkat lawan terputus.');
+        resetApp();
+      });
+    }
+
+    // KIRIM FILE DENGAN CHUNKING & AUTO-ZIP PINTAR
+    async function handleFiles(fileList) {
+      if (!conn || !conn.open) return alert('Belum terhubung ke perangkat!');
+      const files = Array.from(fileList);
+      if (!files.length) return;
+
+      const totalSize = files.reduce((acc, f) => acc + f.size, 0);
+      // Aktifkan Auto-ZIP cerdas jika > 1 file dan total ukuran <= 500MB
+      const useAutoZip = files.length > 1 && totalSize <= MAX_AUTOZIP_BYTES;
+
+      if (useAutoZip) {
+        conn.send({
+          type: 'batch-start',
+          totalFiles: files.length,
+          totalSize: totalSize
+        });
+      }
+
+      for (const file of files) {
+        const fileId = 'f-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+        createTransferUI(fileId, file.name, file.size, 'Mengirim');
+        const startTime = performance.now();
+
+        conn.send({
+          type: 'file-meta',
+          id: fileId,
+          name: file.name,
+          size: file.size,
+          mime: file.type
+        });
+
+        let offset = 0;
+        while (offset < file.size) {
+          while (conn.dataChannel.bufferedAmount > 1024 * 1024) {
+            await new Promise(r => setTimeout(r, 15));
+          }
+          const slice = file.slice(offset, offset + CHUNK_SIZE);
+          const buffer = await slice.arrayBuffer();
+          conn.send(buffer);
+          offset += buffer.byteLength;
+
+          const elapsedSec = Math.max(0.05, (performance.now() - startTime) / 1000);
+          const speedText = formatBytes(offset / elapsedSec) + '/s';
+          const percent = Math.min(100, Math.round((offset / file.size) * 100));
+          updateTransferUI(fileId, percent, percent === 100 ? 'Terkirim' : speedText);
+        }
+      }
+      document.getElementById('fileInput').value = '';
+    }
+
+    // KIRIM TEKS
+    function sendText() {
+      const input = document.getElementById('textInput');
+      const text = input.value.trim();
+      if (!text || !conn || !conn.open) return;
+      conn.send({ type: 'text', content: text });
+      addTextMessage(text, 'Terkirim');
+      input.value = '';
+    }
+
+    // UI HELPERS
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function createTransferUI(id, name, size, direction) {
+      const list = document.getElementById('transferList');
+      const item = document.createElement('div');
+      item.className = 'transfer-item';
+      item.id = id;
+      item.innerHTML = `<div class="transfer-meta">
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:52%;">${name}</span>
+        <span style="white-space:nowrap; color:var(--text-muted); font-size:0.8rem;">${direction} • ${formatBytes(size)} • <span class="spd" style="color:var(--primary);">0 B/s</span> (<b class="pct" style="color:var(--text);">0%</b>)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill"></div></div>`;
+      list.prepend(item);
+    }
+
+    function updateTransferUI(id, percent, speedText) {
+      const item = document.getElementById(id);
+      if (!item) return;
+      item.querySelector('.pct').textContent = percent + '%';
+      if (speedText) item.querySelector('.spd').textContent = speedText;
+      item.querySelector('.progress-fill').style.width = percent + '%';
+    }
+
+    function addTextMessage(text, label) {
+      const list = document.getElementById('transferList');
+      const item = document.createElement('div');
+      item.className = 'transfer-item';
+      item.innerHTML = `<small style="color:var(--text-muted); font-weight:600;">Pesan ${label}</small>
+      <div class="text-msg-box">
+        <span>${text.replace(/</g, "&lt;")}</span>
+        <button class="copy-btn" onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent); this.textContent='Disalin!'">Salin</button>
+      </div>`;
+      list.prepend(item);
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 150);
+    }
+
+    function resetApp() {
+      stopQrScanner();
+      releaseWakeLock();
+      if (conn) conn.close();
+      if (peer) peer.destroy();
+      peer = null;
+      conn = null;
+      incomingBatch = null;
+      incomingFile = null;
+      document.getElementById('transferList').innerHTML = '';
+      document.getElementById('targetPinInput').value = '';
+      switchView('homeView');
+      setStatus('Siap', true);
+    }
+
+    // Drag & Drop Support
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+  </script>
 </body>
-
 </html>

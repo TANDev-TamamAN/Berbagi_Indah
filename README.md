@@ -1,44 +1,36 @@
-# 🪱 Neon Worm (TAN)
+# WiFiDrop — Berbagi File & Teks Instan via Wi-Fi
 
-Sebuah game berbasis web interaktif bertema cacing neon (.io) yang dikembangkan secara mandiri menggunakan teknologi web modern tanpa bantuan framework eksternal. Game ini menguji logika pergerakan halus (*smooth movement*) dan kecerdasan buatan (*AI*) untuk karakter bot.
+Aplikasi web ringan berbasis **WebRTC Peer-to-Peer (P2P)** untuk mengirim file dan teks langsung antar-perangkat (HP, tablet, laptop) melalui jaringan Wi-Fi lokal tanpa server penyimpanan awan (*cloud*) dan tanpa batas ukuran file.
 
----
+## Fitur Utama
+- **Langsung ke Inti (Kirim / Terima):** Cukup pilih mode **Kirim** untuk membuat QR Code & 4-digit PIN, atau pilih **Terima** untuk memindai QR Code maupun mengetik PIN.
+- **100% Peer-to-Peer & Lossless:** File dikirim langsung antar-perangkat melalui Wi-Fi lokal tanpa kompresi dan tanpa diunggah ke server mana pun.
+- **Pemindai QR Bawaan:** Pindai kode QR langsung dari kamera di dalam halaman web.
+- **Auto-ZIP Cerdas:** Otomatis membungkus banyak file ringan (< 500 MB) menjadi satu file `.zip` secara lokal di RAM penerima, serta mengunduh satuan untuk file berukuran besar.
+- **Indikator Kecepatan Real-Time & Wake Lock:** Menampilkan kecepatan transfer (`KB/s` – `MB/s`) dan mencegah layar HP mati otomatis selama proses pengiriman.
+- **Dukungan PWA (Progressive Web App):** Dapat diinstal langsung ke layar utama Android, iOS, Windows, maupun macOS.
 
-## 🚀 Fitur Utama
-- **Smooth Gameplay:** Pergerakan cacing player yang dinamis, meliuk, dan responsif mengikuti arah mouse.
-- **Smart Bot AI:** Karakter bot musuh yang mampu berbelok mulus, memindai makanan terdekat, dan memiliki radar pertahanan untuk menghindari tabrakan.
-- **Neon Aesthetic:** Desain visual bertema gelap (*dark mode*) dengan efek cahaya lampu neon yang memanjakan mata.
-- **Audio Imersif:** Dilengkapi dengan efek suara (*sound effects*) saat cacing memakan makanan atau meledak ketika menabrak.
+## Struktur File
+```text
+├── index.html      # Halaman utama aplikasi & logika transfer P2P
+├── manifest.json   # Konfigurasi aplikasi PWA & ikon
+├── sw.js           # Service Worker untuk caching aset
+└── README.md       # Dokumentasi proyek
+```
 
----
+## Cara Menjalankan di GitHub Pages
+1. Unggah seluruh file (`index.html`, `manifest.json`, `sw.js`, dan `README.md`) ke repositori GitHub Anda.
+2. Buka menu **Settings** > **Pages** di repositori tersebut.
+3. Pada bagian **Build and deployment** > **Branch**, pilih `main` (folder `/root`), lalu klik **Save**.
+4. Tunggu beberapa saat hingga tautan situs (`https://username.github.io/nama-repo/`) aktif.
 
-## 🛠️ Teknologi yang Digunakan
-- **HTML5 Canvas:** Untuk melakukan render grafis 2D secara *real-time*.
-- **Vanilla JavaScript:** Logika utama game, matematika vektor (pergerakan cacing), dan kecerdasan buatan bot.
-- **CSS3:** Pengaturan tampilan halaman luar game dan efek neon.
-- **Web Audio API:** Pengelolaan aset suara (`.wav`).
+## Cara Penggunaan
+1. Pastikan kedua perangkat terhubung ke jaringan Wi-Fi atau *hotspot* yang sama.
+2. Buka tautan situs di perangkat pengirim, lalu tekan **Kirim (Send)**.
+3. Buka tautan yang sama di perangkat penerima, tekan **Terima (Receive)**, lalu pindai QR Code atau masukkan 4-digit PIN yang muncul.
+4. Setelah terhubung, pilih file atau kirim pesan teks secara dua arah.
 
----
-
-## 🕹️ Cara Bermain
-1. Buka game melalui browser Anda.
-2. Gerakkan **Mouse** atau kursor untuk mengarahkan cacing player.
-3. Kumpulkan makanan sebanyak-banyaknya untuk menambah ukuran tubuh cacing.
-4. Hindari menabrak tubuh cacing bot, dan jebak bot agar menabrak tubuh Anda!
-
----
-
-## 📂 Struktur File
-- `index.html` - Struktur utama halaman game.
-- `script.js` - Logika game, pergerakan cacing, AI Bot, dan sistem skor.
-- `style.css` - Desain tampilan dan efek neon.
-- `makan.wav` - Efek suara saat memakan objek.
-- `ledak.wav` - Efek suara saat terjadi tabrakan/kalah.
-
----
-Developed with 💻 by [TANDev](https://github.com/TANDev-cmyk)
-
-## 🕹️ Mainkan Game
-Klik tautan berikut untuk langsung mencoba game ini di browser Anda:
-[Mainkan Neon Worm Game Disini](https://tandev-cmyk.github.io/Neon-Worm-Game-TAN/)
-
+## Instalasi sebagai Aplikasi (PWA)
+- **Android (Chrome):** Ketuk ikon titik tiga di pojok kanan atas browser > pilih **Tambahkan ke layar utama / Install app**.
+- **iPhone / iPad (Safari):** Ketuk ikon **Bagikan (Share)** > pilih **Tambah ke Layar Utama (Add to Home Screen)**.
+- **Laptop / PC (Chrome / Edge):** Klik ikon **Instal** di sisi kanan bilah alamat URL.
