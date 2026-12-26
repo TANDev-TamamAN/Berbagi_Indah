@@ -1,4 +1,4 @@
-# WiFiDrop — Berbagi File & Teks Instan via Wi-Fi
+# Berbagi — Berbagi File & Teks Instan via Wi-Fi
 
 Aplikasi web ringan berbasis **WebRTC Peer-to-Peer (P2P)** untuk mengirim file dan teks langsung antar-perangkat (HP, tablet, laptop) melalui jaringan Wi-Fi lokal tanpa server penyimpanan awan (*cloud*) dan tanpa batas ukuran file.
 
