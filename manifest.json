@@ -1,6 +1,6 @@
 {
-  "name": "WiFiDrop — Kirim & Terima Instan",
-  "short_name": "WiFiDrop",
+  "name": "Berbagi — Kirim & Terima Instan",
+  "short_name": "Berbagi",
   "description": "Berbagi file dan teks langsung antar-perangkat via Wi-Fi lokal tanpa batas ukuran.",
   "start_url": "./index.html",
   "scope": "./",
